@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>บันไดงู</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+
+  :root{
+    --jade-deep:#0F3D3E;
+    --jade:#14524F;
+    --cream:#F5EFDF;
+    --sage:#DCE6D4;
+    --gold:#C9A24B;
+    --gold-bright:#E4C577;
+    --snake-head:#8B2A22;
+    --snake-belly:#F2D48A;
+    --ink:#22312B;
+    --p1:#E4C577;
+    --p2:#B23A2E;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(228,197,119,0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(228,197,119,0.06), transparent 45%),
+      var(--jade-deep);
+    color:var(--cream);
+    font-family:'Noto Sans Thai','Fraunces',serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+  h1{
+    font-family:'Fraunces','Noto Sans Thai',serif;
+    font-size:clamp(32px,6vw,48px);
+    font-weight:700;
+    margin:0;
+    letter-spacing:0.5px;
+    color:var(--gold-bright);
+    text-shadow:0 2px 12px rgba(0,0,0,0.35);
+  }
+  header p{
+    margin:6px 0 0;
+    font-size:14px;
+    color:var(--sage);
+    opacity:0.85;
+    letter-spacing:0.5px;
+  }
+
+  .layout{
+    display:flex;
+    gap:32px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    justify-content:center;
+    max-width:1300px;
+    width:100%;
+  }
+
+  .board-wrap{
+    position:relative;
+    width:min(860px,94vw);
+    filter:drop-shadow(0 18px 40px rgba(0,0,0,0.45));
+  }
+  .board-frame{
+    background:linear-gradient(160deg,#0B2C2D,#0F3D3E 60%);
+    border:3px solid var(--gold);
+    border-radius:14px;
+    padding:12px;
+  }
+  svg#board{
+    width:100%;
+    height:auto;
+    display:block;
+    border-radius:6px;
+    overflow:visible;
+  }
+  .tile-a{fill:var(--cream);}
+  .tile-b{fill:var(--sage);}
+  .tile-goal{fill:var(--gold-bright);}
+  .num{
+    font-family:'Noto Sans Thai',sans-serif;
+    font-size:9.5px;
+    fill:var(--ink);
+    opacity:0.55;
+    font-weight:600;
+  }
+  .token-group{
+    transition:transform 0.16s linear;
+  }
+  .token{
+    stroke:#1c1c1c;
+    stroke-width:1.4;
+  }
+  .token-shine{
+    fill:rgba(255,255,255,0.55);
+  }
+
+  .panel{
+    background:linear-gradient(160deg,#123F3D,#0D3232);
+    border:1px solid rgba(228,197,119,0.35);
+    border-radius:14px;
+    padding:24px 26px;
+    min-width:280px;
+    max-width:340px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .player-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 14px;
+    border-radius:10px;
+    background:rgba(0,0,0,0.18);
+    border:1px solid transparent;
+    transition:border-color 0.2s, background 0.2s;
+  }
+  .player-row.active{
+    border-color:var(--gold-bright);
+    background:rgba(228,197,119,0.12);
+  }
+  .player-name{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+    font-size:15px;
+  }
+  .dot{
+    width:14px;height:14px;border-radius:50%;
+    box-shadow:0 0 0 2px rgba(0,0,0,0.3) inset;
+  }
+  .dot.p1{background:var(--p1);}
+  .dot.p2{background:var(--p2);}
+  .pos-num{font-size:14px;opacity:0.85;}
+
+  .dice-area{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    padding-top:4px;
+  }
+  svg#dice{
+    width:92px;height:92px;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,0.4));
+  }
+  .roll-btn{
+    font-family:'Noto Sans Thai',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    color:var(--jade-deep);
+    background:linear-gradient(180deg,var(--gold-bright),var(--gold));
+    border:none;
+    border-radius:10px;
+    padding:12px 28px;
+    cursor:pointer;
+    letter-spacing:0.3px;
+    transition:transform 0.12s ease, filter 0.12s ease;
+  }
+  .roll-btn:hover:not(:disabled){filter:brightness(1.06);}
+  .roll-btn:active:not(:disabled){transform:scale(0.96);}
+  .roll-btn:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+  }
+
+  .message{
+    min-height:20px;
+    font-size:13.5px;
+    text-align:center;
+    color:var(--gold-bright);
+    font-weight:600;
+  }
+
+  .reset-btn{
+    font-family:'Noto Sans Thai',sans-serif;
+    background:transparent;
+    border:1px solid rgba(228,197,119,0.5);
+    color:var(--sage);
+    border-radius:10px;
+    padding:9px 16px;
+    font-size:13px;
+    cursor:pointer;
+    transition:background 0.15s;
+  }
+  .reset-btn:hover{background:rgba(228,197,119,0.1);}
+
+  .legend{
+    display:flex;
+    gap:16px;
+    font-size:12px;
+    color:var(--sage);
+    opacity:0.8;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .swatch{width:16px;height:5px;border-radius:3px;display:inline-block;}
+  .swatch.ladder{background:var(--gold);}
+  .swatch.snake{background:linear-gradient(90deg,#3E7A5F,var(--snake-head));}
+
+  .panel h3{
+    margin:0;
+    font-family:'Fraunces',serif;
+    font-size:19px;
+    color:var(--gold-bright);
+    font-weight:600;
+  }
+  .field-label{
+    font-size:12.5px;
+    color:var(--sage);
+    opacity:0.85;
+    margin-bottom:6px;
+  }
+  .count-btns{
+    display:flex;
+    gap:8px;
+  }
+  .count-btn{
+    flex:1;
+    font-family:'Noto Sans Thai',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:9px 0;
+    border-radius:9px;
+    border:1px solid rgba(228,197,119,0.4);
+    background:rgba(0,0,0,0.15);
+    color:var(--cream);
+    cursor:pointer;
+    transition:background 0.15s, border-color 0.15s;
+  }
+  .count-btn.active{
+    background:linear-gradient(180deg,var(--gold-bright),var(--gold));
+    color:var(--jade-deep);
+    border-color:var(--gold-bright);
+  }
+
+  .config-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:9px 12px;
+    border-radius:10px;
+    background:rgba(0,0,0,0.15);
+    gap:10px;
+  }
+  .toggle-btn{
+    font-family:'Noto Sans Thai',sans-serif;
+    font-size:12.5px;
+    font-weight:600;
+    padding:6px 12px;
+    border-radius:20px;
+    border:1px solid rgba(228,197,119,0.45);
+    background:transparent;
+    color:var(--sage);
+    cursor:pointer;
+    transition:background 0.15s, color 0.15s;
+    white-space:nowrap;
+  }
+  .toggle-btn.is-bot{
+    background:rgba(228,197,119,0.18);
+    color:var(--gold-bright);
+    border-color:var(--gold-bright);
+  }
+  .bot-tag{
+    font-size:11px;
+    opacity:0.7;
+    margin-left:6px;
+    font-weight:500;
+  }
+  .config-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .link-btn{
+    background:none;
+    border:none;
+    color:var(--sage);
+    text-decoration:underline;
+    font-size:12.5px;
+    cursor:pointer;
+    opacity:0.85;
+    font-family:'Noto Sans Thai',sans-serif;
+  }
+  .link-btn:hover{opacity:1;}
+
+  .winner-overlay{
+    position:fixed;inset:0;
+    background:rgba(10,30,28,0.82);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:20;
+    backdrop-filter:blur(2px);
+  }
+  .winner-overlay.show{display:flex;}
+  .winner-card{
+    background:linear-gradient(160deg,#153F3D,#0D2E2C);
+    border:2px solid var(--gold-bright);
+    border-radius:18px;
+    padding:36px 44px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  }
+  .winner-card h2{
+    font-family:'Fraunces',serif;
+    color:var(--gold-bright);
+    font-size:30px;
+    margin:0 0 10px;
+  }
+  .winner-card p{color:var(--sage);margin:0 0 20px;font-size:14px;}
+
+  @media (max-width:640px){
+    .layout{flex-direction:column;align-items:center;}
+    .panel{width:min(560px,92vw);max-width:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>บันไดงู</h1>
+  <p>เกมกระดานคลาสสิก · ทอยลูกเต๋าแล้วไต่บันไดหลบงูให้ถึงช่อง 100</p>
+</header>
+
+<div class="layout">
+  <div class="board-wrap">
+    <div class="board-frame">
+      <svg id="board" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <div class="panel" id="setupPanel">
+    <h3>ตั้งค่าผู้เล่น</h3>
+    <div>
+      <div class="field-label">จำนวนผู้เล่น</div>
+      <div class="count-btns" id="countBtns">
+        <button class="count-btn" data-count="2">2</button>
+        <button class="count-btn" data-count="3">3</button>
+        <button class="count-btn" data-count="4">4</button>
+      </div>
+    </div>
+    <div class="config-list" id="playerConfigList"></div>
+    <button class="roll-btn" id="startBtn">เริ่มเกม</button>
+    <div class="legend">
+      <span><span class="swatch ladder"></span>บันได = เลื่อนขึ้น</span>
+      <span><span class="swatch snake"></span>งู = เลื่อนลง</span>
+    </div>
+  </div>
+
+  <div class="panel" id="gamePanel" style="display:none;">
+    <div class="config-list" id="playerRows"></div>
+
+    <div class="dice-area">
+      <svg id="dice" viewBox="0 0 100 100"></svg>
+      <button class="roll-btn" id="rollBtn">ทอยลูกเต๋า</button>
+      <div class="message" id="msg"></div>
+      <button class="reset-btn" id="resetBtn">เริ่มเกมใหม่ (ผู้เล่นเดิม)</button>
+      <button class="link-btn" id="changeSetupBtn">เปลี่ยนจำนวน/ผู้เล่น</button>
+    </div>
+
+    <div class="legend">
+      <span><span class="swatch ladder"></span>บันได = เลื่อนขึ้น</span>
+      <span><span class="swatch snake"></span>งู = เลื่อนลง</span>
+    </div>
+  </div>
+</div>
+
+<div class="winner-overlay" id="winnerOverlay">
+  <div class="winner-card">
+    <h2 id="winnerText">🎉 ผู้เล่น 1 ชนะ!</h2>
+    <p>ถึงช่อง 100 เป็นคนแรก</p>
+    <button class="roll-btn" id="playAgainBtn">เล่นอีกครั้ง</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const CELL = 60;
+
+  const ladders = {4:25, 13:46, 33:49, 42:63, 50:69, 62:81, 74:92};
+  const snakes  = {27:5, 40:3, 43:18, 54:31, 66:45, 76:58, 89:53, 99:41};
+  const effects = Object.assign({}, ladders, snakes);
+
+  function coordsForSquare(n){
+    const rowFromBottom = Math.floor((n-1)/10);
+    const indexInRow = (n-1) % 10;
+    const col = rowFromBottom % 2 === 0 ? indexInRow : 9 - indexInRow;
+    const cssRow = 9 - rowFromBottom;
+    return { x: col*CELL + CELL/2, y: cssRow*CELL + CELL/2, col, row: cssRow };
+  }
+
+  function drawLadder(start, end){
+    const p1 = coordsForSquare(start), p2 = coordsForSquare(end);
+    const dx = p2.x-p1.x, dy = p2.y-p1.y;
+    const len = Math.hypot(dx,dy);
+    const ux = dx/len, uy = dy/len;
+    const px = -uy, py = ux;
+    const off = 6;
+    const r1s = {x:p1.x+px*off, y:p1.y+py*off};
+    const r1e = {x:p2.x+px*off, y:p2.y+py*off};
+    const r2s = {x:p1.x-px*off, y:p1.y-py*off};
+    const r2e = {x:p2.x-px*off, y:p2.y-py*off};
+    let rungs = '';
+    const count = Math.max(3, Math.floor(len/22));
+    for(let i=1;i<count;i++){
+      const t = i/count;
+      const x1 = r1s.x+(r1e.x-r1s.x)*t, y1 = r1s.y+(r1e.y-r1s.y)*t;
+      const x2 = r2s.x+(r2e.x-r2s.x)*t, y2 = r2s.y+(r2e.y-r2s.y)*t;
+      rungs += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    return `<g opacity="0.95">
+      <line x1="${r1s.x}" y1="${r1s.y}" x2="${r1e.x}" y2="${r1e.y}" stroke="#C9A24B" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="${r2s.x}" y1="${r2s.y}" x2="${r2e.x}" y2="${r2e.y}" stroke="#C9A24B" stroke-width="4.5" stroke-linecap="round"/>
+      ${rungs}
+    </g>`;
+  }
+
+  function drawSnake(start, end){
+    const p1 = coordsForSquare(start), p2 = coordsForSquare(end);
+    const dx = p2.x-p1.x, dy = p2.y-p1.y;
+    const len = Math.hypot(dx,dy);
+    const ux = dx/len, uy = dy/len;
+    const px = -uy, py = ux;
+    const wave = Math.min(38, len*0.3);
+    const c1x = p1.x+dx*0.28+px*wave, c1y = p1.y+dy*0.28+py*wave;
+    const c2x = p1.x+dx*0.72-px*wave, c2y = p1.y+dy*0.72-py*wave;
+    const path = `M ${p1.x} ${p1.y} C ${c1x} ${c1y} ${c2x} ${c2y} ${p2.x} ${p2.y}`;
+    return `<g>
+      <path d="${path}" fill="none" stroke="url(#snakeGrad)" stroke-width="9" stroke-linecap="round"/>
+      <path d="${path}" fill="none" stroke="#F2D48A" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity="0.75"/>
+      <circle cx="${p1.x}" cy="${p1.y}" r="8.5" fill="#8B2A22"/>
+      <circle cx="${p1.x-2.2}" cy="${p1.y-2}" r="1.3" fill="#fff"/>
+      <circle cx="${p1.x+2.2}" cy="${p1.y-2}" r="1.3" fill="#fff"/>
+    </g>`;
+  }
+
+  const PALETTE = ['#E4C577', '#B23A2E', '#3FA79A', '#9B6FB0'];
+  const NAMES = ['ผู้เล่น 1', 'ผู้เล่น 2', 'ผู้เล่น 3', 'ผู้เล่น 4'];
+
+  function buildBoard(playerCount){
+    const svg = document.getElementById('board');
+    let tiles = '';
+    for(let n=1;n<=100;n++){
+      const c = coordsForSquare(n);
+      const goal = n===100;
+      const cls = goal ? 'tile-goal' : ((c.row+c.col)%2===0 ? 'tile-a' : 'tile-b');
+      tiles += `<rect x="${c.col*CELL}" y="${c.row*CELL}" width="${CELL}" height="${CELL}" class="${cls}" stroke="rgba(15,61,62,0.15)" stroke-width="1"/>`;
+      tiles += `<text x="${c.col*CELL+6}" y="${c.row*CELL+14}" class="num">${n}</text>`;
+    }
+
+    let laddersMarkup = '';
+    Object.entries(ladders).forEach(([s,e]) => laddersMarkup += drawLadder(Number(s), Number(e)));
+
+    let snakesMarkup = '';
+    Object.entries(snakes).forEach(([s,e]) => snakesMarkup += drawSnake(Number(s), Number(e)));
+
+    const defs = `<defs>
+      <linearGradient id="snakeGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#8B2A22"/>
+        <stop offset="55%" stop-color="#3E7A5F"/>
+        <stop offset="100%" stop-color="#1F6F5C"/>
+      </linearGradient>
+    </defs>`;
+
+    let tokenGroups = '';
+    for(let i=0;i<playerCount;i++){
+      tokenGroups += `
+        <g class="token-group" id="tokenGroup${i}" transform="translate(0,0)">
+          <circle class="token" r="10" fill="${PALETTE[i]}"/>
+          <circle class="token-shine" cx="-3" cy="-3" r="3"/>
+        </g>`;
+    }
+
+    svg.innerHTML = defs + tiles + laddersMarkup + snakesMarkup + tokenGroups;
+  }
+
+  // ---- Dice ----
+  const dicePipLayouts = {
+    1: [[50,50]],
+    2: [[30,30],[70,70]],
+    3: [[30,30],[50,50],[70,70]],
+    4: [[30,30],[70,30],[30,70],[70,70]],
+    5: [[30,30],[70,30],[50,50],[30,70],[70,70]],
+    6: [[30,25],[70,25],[30,50],[70,50],[30,75],[70,75]]
+  };
+  function renderDice(n){
+    const svg = document.getElementById('dice');
+    const pips = dicePipLayouts[n].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#22312B"/>`).join('');
+    svg.innerHTML = `
+      <rect x="4" y="4" width="92" height="92" rx="16" fill="#F5EFDF" stroke="#C9A24B" stroke-width="4"/>
+      ${pips}
+    `;
+  }
+  renderDice(1);
+
+  // ---- Setup state (player count + who is a bot) ----
+  const setup = {
+    count: 2,
+    isBot: [false, true, true, true]
+  };
+
+  const setupPanel = document.getElementById('setupPanel');
+  const gamePanel = document.getElementById('gamePanel');
+  const countBtnsEl = document.getElementById('countBtns');
+  const playerConfigList = document.getElementById('playerConfigList');
+  const startBtn = document.getElementById('startBtn');
+  const changeSetupBtn = document.getElementById('changeSetupBtn');
+
+  function renderSetupPanel(){
+    [...countBtnsEl.children].forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.count) === setup.count);
+    });
+
+    let html = '';
+    for(let i=0;i<setup.count;i++){
+      html += `
+        <div class="config-row">
+          <div class="player-name"><span class="dot" style="background:${PALETTE[i]}"></span>${NAMES[i]}</div>
+          <button class="toggle-btn ${setup.isBot[i] ? 'is-bot' : ''}" data-idx="${i}">${setup.isBot[i] ? '🤖 บอท' : '🙋 คน'}</button>
+        </div>`;
+    }
+    playerConfigList.innerHTML = html;
+
+    playerConfigList.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        setup.isBot[idx] = !setup.isBot[idx];
+        renderSetupPanel();
+      });
+    });
+  }
+
+  countBtnsEl.querySelectorAll('.count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setup.count = Number(btn.dataset.count);
+      renderSetupPanel();
+    });
+  });
+
+  renderSetupPanel();
+
+  // ---- Game state ----
+  let state = null;
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+  function coordsWithOffset(pos, playerIndex){
+    const sameSquare = [];
+    for(let i=0;i<state.count;i++){
+      if(state.positions[i] === pos) sameSquare.push(i);
+    }
+    const c = coordsForSquare(pos);
+    if(sameSquare.length <= 1) return c;
+    const slot = sameSquare.indexOf(playerIndex);
+    const n = sameSquare.length;
+    const dx = (slot - (n-1)/2) * 11;
+    return { x: c.x + dx, y: c.y + 5 };
+  }
+
+  function renderTokens(){
+    for(let i=0;i<state.count;i++){
+      const c = coordsWithOffset(state.positions[i], i);
+      document.getElementById('tokenGroup'+i).setAttribute('transform', `translate(${c.x},${c.y})`);
+      const posEl = document.getElementById('pos'+i);
+      if(posEl) posEl.textContent = 'ช่อง ' + state.positions[i];
+    }
+  }
+
+  function updateTurnUI(){
+    for(let i=0;i<state.count;i++){
+      const row = document.getElementById('row'+i);
+      if(row) row.classList.toggle('active', state.current===i);
+    }
+  }
+
+  function setMsg(text){
+    document.getElementById('msg').textContent = text;
+  }
+
+  const rollBtn = document.getElementById('rollBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+  const winnerOverlay = document.getElementById('winnerOverlay');
+  const winnerText = document.getElementById('winnerText');
+  const playerRows = document.getElementById('playerRows');
+
+  function buildPlayerRows(){
+    let html = '';
+    for(let i=0;i<state.count;i++){
+      html += `
+        <div class="player-row" id="row${i}">
+          <div class="player-name"><span class="dot" style="background:${PALETTE[i]}"></span>${NAMES[i]}${state.isBot[i] ? '<span class="bot-tag">🤖 บอท</span>' : ''}</div>
+          <div class="pos-num" id="pos${i}">ช่อง 1</div>
+        </div>`;
+    }
+    playerRows.innerHTML = html;
+  }
+
+  function currentIsBot(){
+    return state.isBot[state.current];
+  }
+
+  async function rollDice(){
+    if(!state || state.busy || state.gameOver) return;
+    if(currentIsBot()) return;
+    await doRoll();
+  }
+
+  async function doRoll(){
+    state.busy = true;
+    rollBtn.disabled = true;
+    setMsg('');
+
+    for(let i=0;i<8;i++){
+      renderDice(1 + Math.floor(Math.random()*6));
+      await sleep(60);
+    }
+    const value = 1 + Math.floor(Math.random()*6);
+    renderDice(value);
+    await sleep(150);
+
+    await movePlayer(value);
+  }
+
+  async function movePlayer(steps){
+    const p = state.current;
+    const start = state.positions[p];
+    const target = start + steps;
+
+    if(target > 100){
+      setMsg(`ทอยได้ ${steps} เกินช่อง 100 ต้องทอยให้พอดี ข้ามตา`);
+      await sleep(700);
+      finishTurn(steps);
+      return;
+    }
+
+    for(let s=start+1; s<=target; s++){
+      state.positions[p] = s;
+      renderTokens();
+      await sleep(150);
+    }
+
+    const eff = effects[target];
+    if(eff){
+      await sleep(250);
+      const isLadderMove = eff > target;
+      setMsg(isLadderMove ? 'เจอบันได ไต่ขึ้นเลย! 🪜' : 'โดนงูฉก เลื่อนลง! 🐍');
+      state.positions[p] = eff;
+      renderTokens();
+      await sleep(500);
+    } else {
+      setMsg('');
+    }
+
+    if(state.positions[p] === 100){
+      state.gameOver = true;
+      showWinner(p);
+      return;
+    }
+
+    finishTurn(steps);
+  }
+
+  function finishTurn(steps){
+    if(steps === 6){
+      setMsg('ทอยได้ 6! ทอยต่ออีกครั้ง 🎲');
+    } else {
+      state.current = (state.current + 1) % state.count;
+    }
+    updateTurnUI();
+    state.busy = false;
+    maybeAutoRoll();
+  }
+
+  function maybeAutoRoll(){
+    if(state.gameOver) return;
+    if(currentIsBot()){
+      rollBtn.disabled = true;
+      setMsg(`${NAMES[state.current]} (บอท) กำลังทอยลูกเต๋า...`);
+      setTimeout(doRoll, 700);
+    } else {
+      rollBtn.disabled = false;
+    }
+  }
+
+  function showWinner(p){
+    const label = state.isBot[p] ? `${NAMES[p]} (บอท)` : NAMES[p];
+    winnerText.textContent = `🎉 ${label} ชนะ!`;
+    winnerOverlay.classList.add('show');
+    rollBtn.disabled = true;
+  }
+
+  function startGame(){
+    state = {
+      count: setup.count,
+      isBot: setup.isBot.slice(0, setup.count),
+      positions: new Array(setup.count).fill(1),
+      current: 0,
+      busy: false,
+      gameOver: false
+    };
+    buildBoard(state.count);
+    buildPlayerRows();
+    renderTokens();
+    updateTurnUI();
+    setMsg('');
+    renderDice(1);
+    winnerOverlay.classList.remove('show');
+    setupPanel.style.display = 'none';
+    gamePanel.style.display = 'flex';
+    maybeAutoRoll();
+  }
+
+  function resetGame(){
+    startGame();
+  }
+
+  function backToSetup(){
+    setupPanel.style.display = 'flex';
+    gamePanel.style.display = 'none';
+    winnerOverlay.classList.remove('show');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  rollBtn.addEventListener('click', rollDice);
+  resetBtn.addEventListener('click', resetGame);
+  playAgainBtn.addEventListener('click', resetGame);
+  changeSetupBtn.addEventListener('click', backToSetup);
+
+  buildBoard(2);
+  const startCoords = coordsForSquare(1);
+  document.getElementById('tokenGroup0').setAttribute('transform', `translate(${startCoords.x-9},${startCoords.y+5})`);
+  document.getElementById('tokenGroup1').setAttribute('transform', `translate(${startCoords.x+9},${startCoords.y+5})`);
+
+})();
+</script>
+
+</body>
+</html>
